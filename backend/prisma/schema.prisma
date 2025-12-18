@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(uuid())
+  email            String   @unique
+  password         String
+  name             String?
+  profileCompleted Boolean  @default(false)
+  fullName         String?
+  role             String?
+  age              Int?
+  bio              String?
+  image            String?
+  createdAt        DateTime @default(now())
+  sentInvites      Invite[] @relation("SentInvites")
+  receivedInvites  Invite[] @relation("ReceivedInvites")
+  createdTasks  Task[] @relation("CreatedTasks")
+  assignedTasks Task[] @relation("AssignedTasks")
+}
+model Task {
+  id           String   @id @default(uuid())
+  title        String
+  description  String?
+  priority     String   @default("Medium") // Low, Medium, High, Urgent
+  status       String   @default("To Do")  // To Do, In Progress, Review, Completed
+  dueDate      DateTime
+  
+  // Relations
+  creator      User     @relation("CreatedTasks", fields: [creatorId], references: [id])
+  creatorId    String
+  
+  assignedTo   User?    @relation("AssignedTasks", fields: [assignedToId], references: [id])
+  assignedToId String?
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model EmailOTP {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  otp       String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+model Invite {
+  id        String   @id @default(uuid())
+  sender    User     @relation("SentInvites", fields: [senderId], references: [id])
+  senderId  String
+  receiver  User     @relation("ReceivedInvites", fields: [receiverId], references: [id])
+  receiverId String
+  status    String   @default("pending") // "pending", "accepted", "rejected"
+  createdAt DateTime @default(now())
+
+  @@unique([senderId, receiverId]) // Prevent duplicate invites
+}
