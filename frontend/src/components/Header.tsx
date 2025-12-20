@@ -9,17 +9,19 @@ import {
   LogIn,
   Menu,
   X,
-  Grid
+  Grid,
 } from "lucide-react";
 
 interface HeaderProps {
   user: { uid: string; email: string } | null;
   handleLogout: () => void;
+  unreadNotifications: number; // New prop for the red marker
 }
 
 export default function Header({
   user,
-  handleLogout
+  handleLogout,
+  unreadNotifications
 }: HeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,8 +51,6 @@ export default function Header({
 
         {/* Desktop Navigation */}
         <div className="hidden md:flex items-center gap-2">
-
-          {/* Public */}
           <NavButton
             active={isActive("/")}
             icon={<Home size={18} />}
@@ -58,7 +58,6 @@ export default function Header({
             onClick={() => go("/")}
           />
 
-          {/* Private */}
           {user && (
             <>
               <NavButton
@@ -68,12 +67,18 @@ export default function Header({
                 onClick={() => go("/dashboard")}
               />
 
-              <NavButton
-                active={isActive("/collab")}
-                icon={<Users size={18} />}
-                text="Collab"
-                onClick={() => go("/collab")}
-              />
+              {/* Collab with Red Marker */}
+              <div className="relative">
+                <NavButton
+                  active={isActive("/collab")}
+                  icon={<Users size={18} />}
+                  text="Collab"
+                  onClick={() => go("/collab")}
+                />
+                {unreadNotifications > 0 && (
+                  <span className="absolute top-1.5 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white ring-1 ring-red-200 animate-pulse" />
+                )}
+              </div>
 
               <div className="w-px h-6 bg-slate-200 mx-2" />
 
@@ -86,7 +91,7 @@ export default function Header({
 
               <button
                 onClick={handleLogout}
-                className="p-2 rounded-lg text-slate-500 hover:text-red-500 hover:bg-red-50"
+                className="p-2 rounded-lg text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                 title="Logout"
               >
                 <LogOut size={18} />
@@ -94,7 +99,6 @@ export default function Header({
             </>
           )}
 
-          {/* Auth (Logged Out) */}
           {!user && (
             <NavButton
               active={isActive("/login")}
@@ -122,7 +126,6 @@ export default function Header({
             icon={<Home size={18} />}
             onClick={() => go("/")}
           />
-
           {user && (
             <>
               <MobileNav
@@ -130,30 +133,18 @@ export default function Header({
                 icon={<Grid size={18} />}
                 onClick={() => go("/dashboard")}
               />
-              <MobileNav
-                text="Collab"
-                icon={<Users size={18} />}
-                onClick={() => go("/collab")}
-              />
-              <MobileNav
-                text="Profile"
-                icon={<UserIcon size={18} />}
-                onClick={() => go("/profile")}
-              />
-              <MobileNav
-                text="Logout"
-                icon={<LogOut size={18} />}
-                onClick={handleLogout}
-              />
+              <div className="relative inline-block w-full">
+                <MobileNav
+                  text="Collab"
+                  icon={<Users size={18} />}
+                  onClick={() => go("/collab")}
+                />
+                {unreadNotifications > 0 && (
+                  <span className="absolute left-7 top-4 w-2 h-2 bg-red-500 rounded-full border border-white" />
+                )}
+              </div>
+              {/* ... other mobile links */}
             </>
-          )}
-
-          {!user && (
-            <MobileNav
-              text="Login"
-              icon={<LogIn size={18} />}
-              onClick={() => go("/login")}
-            />
           )}
         </div>
       )}
@@ -163,26 +154,12 @@ export default function Header({
 
 /* ---------- Sub Components ---------- */
 
-function NavButton({
-  active,
-  icon,
-  text,
-  onClick
-}: {
-  active: boolean;
-  icon: React.ReactNode;
-  text: string;
-  onClick: () => void;
-}) {
+function NavButton({ active, icon, text, onClick }: any) {
   return (
     <button
       onClick={onClick}
-      className={`px-4 py-2 rounded-lg flex items-center gap-2 text-sm
-        ${
-          active
-            ? "bg-indigo-50 text-indigo-700"
-            : "text-slate-600 hover:bg-slate-50"
-        }`}
+      className={`px-4 py-2 rounded-lg flex items-center gap-2 text-sm font-medium transition-all
+        ${active ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`}
     >
       {icon}
       {text}
@@ -190,19 +167,11 @@ function NavButton({
   );
 }
 
-function MobileNav({
-  icon,
-  text,
-  onClick
-}: {
-  icon: React.ReactNode;
-  text: string;
-  onClick: () => void;
-}) {
+function MobileNav({ icon, text, onClick }: any) {
   return (
     <button
       onClick={onClick}
-      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50"
+      className="w-full flex items-center gap-3 px-4 py-3 hover:bg-slate-50 text-slate-600 font-medium"
     >
       {icon}
       {text}

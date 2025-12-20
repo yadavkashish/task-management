@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Search, Check, Mail, Send, Users, Clock, Loader2, AlertCircle 
+  Search, Check, Mail, Send, Users, Clock, Loader2, AlertCircle, Bell, X, Trash2
 } from 'lucide-react';
+import { io } from 'socket.io-client';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const socket = io(API_BASE_URL, { withCredentials: true });
 
 interface UserProps {
   user: { uid: string; email: string } | null;
@@ -13,16 +15,28 @@ export default function Collab({ user }: UserProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [invites, setInvites] = useState([]);
+  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // 1. Fetch Invites from Backend
+  // Fetch Notifications
+  const fetchNotifications = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/notifications`, { credentials: 'include' });
+      if (!res.ok) throw new Error("Failed to fetch notifications");
+      const data = await res.json();
+      setNotifications(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Error fetching notifications:", err);
+    }
+  };
+
+  // Fetch Invites
   const fetchInvites = async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/collab/invites`, { credentials: 'include' });
       if (!res.ok) throw new Error("Failed to fetch invites");
       const data = await res.json();
-      console.log("FETCHED INVITES:", data); // DEBUG LOG
       setInvites(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Error fetching invites:", err);
@@ -31,12 +45,24 @@ export default function Collab({ user }: UserProps) {
 
   useEffect(() => {
     if (user?.uid) {
-      console.log("LOGGED IN USER ID:", user.uid); // DEBUG LOG
+      socket.emit("join", user.uid);
       fetchInvites();
+      fetchNotifications();
     }
   }, [user]);
 
-  // 2. Search Logic
+  // Listen for real-time notifications
+  useEffect(() => {
+    socket.on("notification:new", (notification) => {
+      setNotifications(prev => [notification, ...prev]);
+    });
+
+    return () => {
+      socket.off("notification:new");
+    };
+  }, []);
+
+  // Search Logic
   useEffect(() => {
     if (searchQuery.length < 2) {
       setSearchResults([]);
@@ -56,7 +82,7 @@ export default function Collab({ user }: UserProps) {
     return () => clearTimeout(delayDebounce);
   }, [searchQuery]);
 
-  // 3. Action: Send Invite
+  // Send Invite
   const sendInvite = async (receiverId: string) => {
     setLoading(true);
     setError("");
@@ -70,7 +96,7 @@ export default function Collab({ user }: UserProps) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invite failed");
       
-      await fetchInvites(); // REFRESH DATA IMMEDIATELY
+      await fetchInvites();
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -78,7 +104,7 @@ export default function Collab({ user }: UserProps) {
     }
   };
 
-  // 4. Action: Respond to Invite
+  // Respond to Invite
   const respondToInvite = async (inviteId: string, status: 'accepted' | 'rejected') => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/collab/invite/${inviteId}`, {
@@ -93,17 +119,95 @@ export default function Collab({ user }: UserProps) {
     }
   };
 
-  // --- Derived State (SAFE FILTERS) ---
+  // Mark all notifications as read
+  const markAllAsRead = async () => {
+    try {
+      await fetch(`${API_BASE_URL}/api/notifications/read-all`, {
+        method: 'PATCH',
+        credentials: 'include'
+      });
+      setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    } catch (err) {
+      console.error("Failed to mark as read:", err);
+    }
+  };
+
+  // Delete notification
+  const deleteNotification = async (id: string) => {
+    try {
+      await fetch(`${API_BASE_URL}/api/notifications/${id}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+      setNotifications(prev => prev.filter(n => n.id !== id));
+    } catch (err) {
+      console.error("Failed to delete notification:", err);
+    }
+  };
+
+  // Derived State
   const incoming = invites.filter(i => i.receiverId === user?.uid && i.status === 'pending');
   const sent = invites.filter(i => i.senderId === user?.uid && i.status === 'pending');
   const activeTeam = invites.filter(i => 
     i.status === 'accepted' && (i.senderId === user?.uid || i.receiverId === user?.uid)
   );
+  const unreadNotifications = notifications.filter(n => !n.read);
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 lg:p-8">
       <main className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-6">
+          {/* Notifications Section */}
+          {notifications.length > 0 && (
+            <section className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold flex items-center gap-2">
+                  <Bell className="w-5 h-5 text-indigo-500" /> 
+                  Notifications
+                  {unreadNotifications.length > 0 && (
+                    <span className="bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+                      {unreadNotifications.length}
+                    </span>
+                  )}
+                </h2>
+                {unreadNotifications.length > 0 && (
+                  <button
+                    onClick={markAllAsRead}
+                    className="text-xs text-indigo-600 hover:text-indigo-700 font-medium"
+                  >
+                    Mark all as read
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-3 max-h-96 overflow-y-auto">
+                {notifications.map((notif: any) => (
+                  <div
+                    key={notif.id}
+                    className={`p-4 rounded-lg border flex items-start justify-between gap-3 ${
+                      notif.read 
+                        ? 'bg-slate-50 border-slate-200' 
+                        : 'bg-indigo-50/50 border-indigo-200'
+                    }`}
+                  >
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-slate-900">{notif.message}</p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        {new Date(notif.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => deleteNotification(notif.id)}
+                      className="text-slate-400 hover:text-red-500 transition-colors"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="bg-white rounded-xl shadow-sm p-6 border border-slate-200">
             <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
               <Search className="w-5 h-5 text-indigo-500" /> Discover People

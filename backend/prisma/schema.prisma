@@ -23,6 +23,7 @@ model User {
   receivedInvites  Invite[] @relation("ReceivedInvites")
   createdTasks  Task[] @relation("CreatedTasks")
   assignedTasks Task[] @relation("AssignedTasks")
+  notifications Notification[]
 }
 model Task {
   id           String   @id @default(uuid())
@@ -41,6 +42,15 @@ model Task {
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  message   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
 }
 
 model EmailOTP {
