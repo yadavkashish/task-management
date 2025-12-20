@@ -1,16 +1,16 @@
-import express from "express";
-import { createServer } from "http"; // Required for Socket.io
-import { Server } from "socket.io"; // Required for Socket.io
-import cookieParser from "cookie-parser";
-import cors from "cors";
-import "dotenv/config";
+const express = require("express");
+const { createServer } = require("http");
+const { Server } = require("socket.io");
+const cookieParser = require("cookie-parser");
+const cors = require("cors");
+require("dotenv").config();
 
 // Routes
-import authRoutes from "./routes/auth";
-import userRoutes from "./routes/user";
-import collabRoute from "./routes/collab";
-import taskRoutes from "./routes/task";
-import notificationRoutes from "./routes/notification"; // New
+const authRoutes = require("./routes/auth");
+const userRoutes = require("./routes/user");
+const collabRoute = require("./routes/collab");
+const taskRoutes = require("./routes/task");
+const notificationRoutes = require("./routes/notification");
 
 const app = express();
 const PORT = 5000;
@@ -26,7 +26,11 @@ const httpServer = createServer(app);
 // 3. Initialize Socket.io with the HTTP Server
 const io = new Server(httpServer, {
   cors: {
-    origin: "http://localhost:5173",
+    // Wrap origins in an array []
+    origin: [
+      "http://localhost:5173", 
+      "https://taskyflowmanagement.netlify.app"
+    ], 
     methods: ["GET", "POST"],
     credentials: true
   }
@@ -40,9 +44,11 @@ io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
   // Users join a room named after their ID to receive private notifications
-  socket.on("join", (userId: string) => {
-    socket.join(userId);
-    console.log(`User ${userId} joined their private notification room`);
+  socket.on("join", (userId) => {
+    if (userId) {
+      socket.join(userId);
+      console.log(`User ${userId} joined their private notification room`);
+    }
   });
 
   socket.on("disconnect", () => {

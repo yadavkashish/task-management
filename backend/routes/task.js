@@ -1,12 +1,12 @@
-import { Router } from "express";
-import prisma from "../prisma";
-import { requireAuth } from "../middleware/auth";
+const { Router } = require("express");
+const prisma = require("../prisma");
+const { requireAuth } = require("../middleware/auth");
 
 const router = Router();
 
 /* ================= GET ALL TASKS ================= */
 router.get("/", requireAuth, async (req, res) => {
-  const userId = req.user!.userId;
+  const userId = req.user.userId;
 
   try {
     const tasks = await prisma.task.findMany({
@@ -27,7 +27,7 @@ router.get("/", requireAuth, async (req, res) => {
 
 /* ================= CREATE TASK & NOTIFY ================= */
 router.post("/", requireAuth, async (req, res) => {
-  const userId = req.user!.userId;
+  const userId = req.user.userId;
   const { title, description, priority, status, dueDate, assignedToId } = req.body;
 
   try {
@@ -75,7 +75,7 @@ router.post("/", requireAuth, async (req, res) => {
       // Update Assignee's Dashboard Task List
       io.to(task.assignedToId).emit("task:created", task);
 
-      // Create Database Notification (This feeds the Collab page)
+      // Create Database Notification
       const notification = await prisma.notification.create({
         data: {
           userId: task.assignedToId,
@@ -84,7 +84,7 @@ router.post("/", requireAuth, async (req, res) => {
         }
       });
       
-      // Emit Notification Event (This triggers the Red Dot in Header and update in Collab)
+      // Emit Notification Event
       io.to(task.assignedToId).emit("notification:new", notification);
     }
 
@@ -97,14 +97,14 @@ router.post("/", requireAuth, async (req, res) => {
 
 /* ================= UPDATE TASK ================= */
 router.put("/:id", requireAuth, async (req, res) => {
-  const userId = req.user!.userId;
+  const userId = req.user.userId;
   const taskId = req.params.id;
 
   try {
     const task = await prisma.task.findUnique({ where: { id: taskId } });
     if (!task) return res.status(404).json({ error: "Task not found" });
 
-    // Both creator and assignee can update (for status/details)
+    // Both creator and assignee can update
     if (task.creatorId !== userId && task.assignedToId !== userId) {
       return res.status(403).json({ error: "Unauthorized access to this task" });
     }
@@ -132,7 +132,7 @@ router.put("/:id", requireAuth, async (req, res) => {
 
 /* ================= DELETE TASK ================= */
 router.delete("/:id", requireAuth, async (req, res) => {
-  const userId = req.user!.userId;
+  const userId = req.user.userId;
   
   try {
     const task = await prisma.task.findUnique({ where: { id: req.params.id } });
@@ -156,4 +156,4 @@ router.delete("/:id", requireAuth, async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

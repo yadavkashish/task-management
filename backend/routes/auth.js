@@ -1,8 +1,8 @@
-import { Router } from "express";
-import bcrypt from "bcrypt";
-import prisma from "../prisma";
-import { signToken } from "../utils/jwt";
-import { sendWelcomeEmail, sendOTPEmail } from "../utils/email";
+const { Router } = require("express");
+const bcrypt = require("bcrypt");
+const prisma = require("../prisma");
+const { signToken } = require("../utils/jwt");
+const { sendWelcomeEmail, sendOTPEmail } = require("../utils/email");
 
 const router = Router();
 
@@ -102,7 +102,7 @@ router.post("/verify-otp", async (req, res) => {
     res.json({
       user: { id: user.id, email: user.email, name: user.name }
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error("VERIFY OTP ERROR:", err);
 
     if (err.code === "P2002") {
@@ -155,4 +155,4 @@ router.post("/logout", (_, res) => {
   res.json({ success: true });
 });
 
-export default router;
+module.exports = router;

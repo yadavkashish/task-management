@@ -1,6 +1,6 @@
-import { Router } from "express";
-import prisma from "../prisma";
-import { requireAuth } from "../middleware/auth";
+const { Router } = require("express");
+const prisma = require("../prisma");
+const { requireAuth } = require("../middleware/auth");
 
 const router = Router();
 
@@ -10,8 +10,8 @@ router.get("/search", requireAuth, async (req, res) => {
     const { q } = req.query;
     const users = await prisma.user.findMany({
       where: {
-        email: { contains: q as string, mode: 'insensitive' },
-        NOT: { id: req.user!.userId } 
+        email: { contains: q, mode: 'insensitive' },
+        NOT: { id: req.user.userId } 
       },
       select: { id: true, name: true, email: true }
     });
@@ -25,7 +25,7 @@ router.get("/search", requireAuth, async (req, res) => {
 router.post("/invite", requireAuth, async (req, res) => {
   try {
     const { receiverId } = req.body;
-    const senderId = req.user!.userId;
+    const senderId = req.user.userId;
 
     if (!receiverId) return res.status(400).json({ error: "Receiver ID is required" });
 
@@ -50,7 +50,7 @@ router.post("/invite", requireAuth, async (req, res) => {
     });
 
     res.json(invite);
-  } catch (err: any) {
+  } catch (err) {
     console.error("INVITE ERROR:", err);
     res.status(500).json({ error: "Internal server error creating invite" });
   }
@@ -59,7 +59,7 @@ router.post("/invite", requireAuth, async (req, res) => {
 // 3. Get all my invites
 router.get("/invites", requireAuth, async (req, res) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.user.userId;
     const invites = await prisma.invite.findMany({
       where: {
         OR: [{ senderId: userId }, { receiverId: userId }]
@@ -89,26 +89,30 @@ router.put("/invite/:id", requireAuth, async (req, res) => {
   }
 });
 
+// 5. Get current team (accepted invites)
 router.get("/team", requireAuth, async (req, res) => {
-  const userId = req.user!.userId;
+  try {
+    const userId = req.user.userId;
 
-  const invites = await prisma.invite.findMany({
-    where: {
-      status: "accepted",
-      OR: [{ senderId: userId }, { receiverId: userId }]
-    },
-    include: {
-      sender: { select: { id: true, name: true, email: true } },
-      receiver: { select: { id: true, name: true, email: true } }
-    }
-  });
+    const invites = await prisma.invite.findMany({
+      where: {
+        status: "accepted",
+        OR: [{ senderId: userId }, { receiverId: userId }]
+      },
+      include: {
+        sender: { select: { id: true, name: true, email: true } },
+        receiver: { select: { id: true, name: true, email: true } }
+      }
+    });
 
-  const team = invites.map(i =>
-    i.senderId === userId ? i.receiver : i.sender
-  );
+    const team = invites.map(i =>
+      i.senderId === userId ? i.receiver : i.sender
+    );
 
-  res.json(team);
+    res.json(team);
+  } catch (err) {
+    res.status(500).json({ error: "Internal server error fetching team" });
+  }
 });
 
-
-export default router;
+module.exports = router;

@@ -1,6 +1,6 @@
-import { Router } from "express";
-import prisma from "../prisma";
-import { requireAuth } from "../middleware/auth";
+const { Router } = require("express");
+const prisma = require("../prisma");
+const { requireAuth } = require("../middleware/auth");
 
 const router = Router();
 
@@ -12,7 +12,8 @@ router.get("/", requireAuth, async (req, res) => {
   try {
     console.log("Fetching notifications for user:", req.user); // Debug log
     
-    const userId = req.user!.userId;
+    // In JS, we remove the "!" non-null assertion
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({ error: "User ID not found in session" });
@@ -37,7 +38,7 @@ router.get("/", requireAuth, async (req, res) => {
  */
 router.patch("/read-all", requireAuth, async (req, res) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.user?.userId;
 
     if (!userId) {
       return res.status(401).json({ error: "User ID not found in session" });
@@ -62,7 +63,7 @@ router.patch("/read-all", requireAuth, async (req, res) => {
  */
 router.delete("/:id", requireAuth, async (req, res) => {
   try {
-    const userId = req.user!.userId;
+    const userId = req.user?.userId;
     const { id } = req.params;
 
     if (!userId) {
@@ -89,4 +90,4 @@ router.delete("/:id", requireAuth, async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;
