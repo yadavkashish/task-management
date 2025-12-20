@@ -13,10 +13,13 @@ const taskRoutes = require("./routes/task");
 const notificationRoutes = require("./routes/notification");
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 
 // 1. Setup Middleware
-app.use(cors({ origin: "http://localhost:5173", credentials: true }));
+app.use(cors({  [
+      "http://localhost:5173", 
+      "https://taskyflowmanagement.netlify.app"
+    ], credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
