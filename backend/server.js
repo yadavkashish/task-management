@@ -16,10 +16,13 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // 1. Setup Middleware
-app.use(cors({  [
-      "http://localhost:5173", 
-      "https://taskyflowmanagement.netlify.app"
-    ], credentials: true }));
+app.use(cors({ 
+  origin: [
+    "http://localhost:5173", 
+    "https://taskyflowmanagement.netlify.app"
+  ],
+  credentials: true 
+}));
 app.use(express.json());
 app.use(cookieParser());
 
