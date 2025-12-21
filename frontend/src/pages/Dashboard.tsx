@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useMemo } from "react";
+import  { useState, useEffect, useMemo } from "react";
 import { io } from "socket.io-client";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Layout,
   Plus,
-  Calendar,
+  
   User as UserIcon,
-  LogOut,
+ 
   Trash2,
   Edit2,
   CheckCircle2,

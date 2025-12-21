@@ -11,11 +11,33 @@ import Collab from "./pages/Collab";
 
 import Header from "./components/Header";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { getProfile } from "./api/auth";
 
-// Define API and Socket OUTSIDE the component
+/* =======================
+   Config
+======================= */
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const socket = io(API_BASE_URL, { withCredentials: true });
+
+/* =======================
+   Types
+======================= */
+
+interface User {
+  uid: string;
+  email: string;
+}
+
+interface Notification {
+  id: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
+/* =======================
+   Helpers
+======================= */
 
 function RouteTracker() {
   const location = useLocation();
@@ -27,60 +49,89 @@ function RouteTracker() {
   return null;
 }
 
-export default function App() {
-  const [user, setUser] = useState<{ uid: string; email: string } | null>(null);
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [notifications, setNotifications] = useState<any[]>([]);
+/* =======================
+   App
+======================= */
 
-  // Initialize auth
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+
+  /* =======================
+     Init auth
+  ======================= */
+
   useEffect(() => {
-    async function initAuth() {
+    const initAuth = async () => {
       try {
-        const data = await getProfile();
-        if (data?.user) {
-          setUser({ uid: data.user.id, email: data.user.email });
-        }
+        const res = await fetch(`${API_BASE_URL}/api/user/me`, {
+          credentials: "include"
+        });
+
+        if (!res.ok) throw new Error("Not authenticated");
+
+        const data = await res.json();
+
+        setUser({
+          uid: data.id,
+          email: data.email
+        });
       } catch {
         setUser(null);
       } finally {
         setIsInitialLoading(false);
       }
-    }
+    };
+
     initAuth();
   }, []);
 
-  // Fetch notifications and listen for real-time updates
+  /* =======================
+     Notifications + socket
+  ======================= */
+
   useEffect(() => {
-    if (user?.uid) {
-      // Join socket room
-      socket.emit("join", user.uid);
+    if (!user?.uid) return;
 
-      // Fetch initial notifications
-      fetch(`${API_BASE_URL}/api/notifications`, { credentials: 'include' })
-        .then(r => r.json())
-        .then(data => setNotifications(Array.isArray(data) ? data : []))
-        .catch(err => console.error('Failed to fetch notifications:', err));
+    socket.emit("join", user.uid);
 
-      // Listen for real-time notifications
-      const handleNewNotification = (notification: any) => {
-        setNotifications(prev => [notification, ...prev]);
-      };
+    fetch(`${API_BASE_URL}/api/notifications`, {
+      credentials: "include"
+    })
+      .then(res => res.json())
+      .then((data: Notification[]) =>
+        setNotifications(Array.isArray(data) ? data : [])
+      )
+      .catch(err =>
+        console.error("Failed to fetch notifications:", err)
+      );
 
-      socket.on("notification:new", handleNewNotification);
+    const handleNewNotification = (notification: Notification) => {
+      setNotifications(prev => [notification, ...prev]);
+    };
 
-      // Cleanup
-      return () => {
-        socket.off("notification:new", handleNewNotification);
-      };
-    }
+    socket.on("notification:new", handleNewNotification);
+
+    return () => {
+      socket.off("notification:new", handleNewNotification);
+    };
   }, [user]);
+
+  /* =======================
+     Logout
+  ======================= */
 
   const handleLogout = () => {
     setUser(null);
     setNotifications([]);
   };
 
-  const unreadCount = notifications.filter((n: any) => !n.read).length;
+  const unreadCount = notifications.filter(n => !n.read).length;
+
+  /* =======================
+     Loading screen
+  ======================= */
 
   if (isInitialLoading) {
     return (
@@ -90,10 +141,19 @@ export default function App() {
     );
   }
 
+  /* =======================
+     Routes
+  ======================= */
+
   return (
     <BrowserRouter>
       <RouteTracker />
-      <Header user={user} handleLogout={handleLogout} unreadNotifications={unreadCount} />
+
+      <Header
+        user={user}
+        handleLogout={handleLogout}
+        unreadNotifications={unreadCount}
+      />
 
       <Routes>
         <Route path="/" element={<Home />} />
@@ -101,9 +161,9 @@ export default function App() {
         <Route path="/register" element={<Register />} />
 
         <Route element={<ProtectedRoute user={user} />}>
-          <Route path="/dashboard" element={<Dashboard user={user} />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/collab" element={<Collab user={user} />} />
-          <Route path="/profile" element={<Profile user={user} />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
       </Routes>
     </BrowserRouter>
