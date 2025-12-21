@@ -19,7 +19,8 @@ const PORT = process.env.PORT || 5000;
 app.use(cors({ 
   origin: [
     "http://localhost:5173", 
-    "https://taskyflowmanagement.netlify.app"
+    "https://taskyflowmanagement.netlify.app",
+    "https://task-management-theta-eight.vercel.app"
   ],
   credentials: true 
 }));
