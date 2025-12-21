@@ -187,18 +187,18 @@ export default function Collab({ user }: UserProps) {
   };
 
   /* =======================
-     Derived State
+     Derived State (EXPLICIT TYPES)
   ======================= */
 
-  const incoming = invites.filter(
+  const incoming: Invite[] = invites.filter(
     i => i.receiverId === user?.uid && i.status === "pending"
   );
 
-  const sent = invites.filter(
+  const sent: Invite[] = invites.filter(
     i => i.senderId === user?.uid && i.status === "pending"
   );
 
-  const activeTeam = invites.filter(
+  const activeTeam: Invite[] = invites.filter(
     i =>
       i.status === "accepted" &&
       (i.senderId === user?.uid || i.receiverId === user?.uid)
@@ -239,7 +239,7 @@ export default function Collab({ user }: UserProps) {
                 )}
               </div>
 
-              {notifications.map(n => (
+              {notifications.map((n: Notification) => (
                 <div
                   key={n.id}
                   className={`p-3 rounded-lg flex justify-between items-start mb-2 border ${
@@ -280,9 +280,9 @@ export default function Collab({ user }: UserProps) {
             )}
 
             <div className="grid sm:grid-cols-2 gap-4 mt-6">
-              {searchResults.map(u => {
+              {searchResults.map((u: User) => {
                 const existing = invites.find(
-                  i => i.senderId === u.id || i.receiverId === u.id
+                  (i: Invite) => i.senderId === u.id || i.receiverId === u.id
                 );
 
                 return (
@@ -304,7 +304,11 @@ export default function Collab({ user }: UserProps) {
                         disabled={loading}
                         className="bg-indigo-600 text-white px-4 py-1.5 rounded-lg text-sm"
                       >
-                        {loading ? <Loader2 className="animate-spin" size={14} /> : "Invite"}
+                        {loading ? (
+                          <Loader2 className="animate-spin" size={14} />
+                        ) : (
+                          "Invite"
+                        )}
                       </button>
                     )}
                   </div>
@@ -321,13 +325,15 @@ export default function Collab({ user }: UserProps) {
               </h3>
 
               <div className="grid sm:grid-cols-2 gap-3">
-                {activeTeam.map(inv => {
+                {activeTeam.map((inv: Invite) => {
                   const partner =
                     inv.senderId === user?.uid ? inv.receiver : inv.sender;
 
                   return (
                     <div key={inv.id} className="p-3 border rounded-lg">
-                      <p className="font-medium">{partner.name || partner.email}</p>
+                      <p className="font-medium">
+                        {partner.name || partner.email}
+                      </p>
                       <p className="text-xs text-slate-500">{partner.email}</p>
                     </div>
                   );
@@ -349,7 +355,7 @@ export default function Collab({ user }: UserProps) {
             {incoming.length === 0 ? (
               <p className="text-sm text-slate-400">No requests</p>
             ) : (
-              incoming.map(inv => (
+              incoming.map((inv: Invite) => (
                 <div key={inv.id} className="border p-3 rounded-lg mb-2">
                   <p className="font-medium mb-2">
                     {inv.sender.name || inv.sender.email}
@@ -375,11 +381,13 @@ export default function Collab({ user }: UserProps) {
 
           {/* Sent */}
           <div className="bg-white p-6 rounded-xl border">
-            <h3 className="text-sm font-bold text-slate-500 mb-3">Sent Requests</h3>
+            <h3 className="text-sm font-bold text-slate-500 mb-3">
+              Sent Requests
+            </h3>
             {sent.length === 0 ? (
               <p className="text-xs text-slate-400">None</p>
             ) : (
-              sent.map(inv => (
+              sent.map((inv: Invite) => (
                 <div key={inv.id} className="flex justify-between text-sm mb-2">
                   <span>{inv.receiver.email}</span>
                   <span className="text-yellow-600 font-bold">PENDING</span>
