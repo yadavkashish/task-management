@@ -159,7 +159,7 @@ export default function TaskManager() {
 
   const updateTaskStatus = async (taskId: string, newStatus: string) => {
     await fetch(`${API}/api/tasks/${taskId}`, {
-      method: "PATCH",
+      method: "PUT",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: newStatus })
@@ -378,9 +378,13 @@ function TaskCard({ task, onEdit, onDelete, onStatusUpdate, user }: any) {
           <button onClick={onEdit} className="p-2.5 hover:bg-slate-100 text-slate-400 hover:text-slate-900 rounded-xl transition-colors">
             <Edit2 size={17} />
           </button>
-          <button onClick={onDelete} className="p-2.5 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-xl transition-colors">
-            <Trash2 size={17} />
-          </button>
+         {task.creatorId === user.id && (
+  <button onClick={onDelete}
+    className="p-2.5 hover:bg-red-50 text-slate-400 hover:text-red-600 rounded-xl">
+    <Trash2 size={17} />
+  </button>
+)}
+
         </div>
       </div>
     </motion.div>
