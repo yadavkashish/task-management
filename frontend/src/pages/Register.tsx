@@ -64,7 +64,7 @@ export default function Register() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Invalid OTP");
 
-      navigate("/profileform", { replace: true });
+      navigate("/profile", { replace: true });
     } catch (err: any) {
       setError(err.message);
     } finally {
