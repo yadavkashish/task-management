@@ -5,7 +5,7 @@ const { requireAuth } = require("../middleware/auth");
 const router = Router();
 
 /**
- * @route   GET /api/users/me
+ * @route   GET /api/user/me
  * @desc    Get current logged-in user details
  */
 router.get("/me", requireAuth, async (req, res) => {
@@ -43,7 +43,7 @@ router.get("/me", requireAuth, async (req, res) => {
 });
 
 /**
- * @route   PUT /api/users/profile
+ * @route   PUT /api/user/profile
  * @desc    Create or Update user profile details
  */
 router.put("/profile", requireAuth, async (req, res) => {
@@ -57,12 +57,12 @@ router.put("/profile", requireAuth, async (req, res) => {
 
     const updatedUser = await prisma.user.update({
       where: { id: userId },
-      data: { 
-        name, 
-        role, 
-        bio, 
-        image, 
-        profileCompleted: true 
+      data: {
+        name,
+        role,
+        bio,
+        image,
+        profileCompleted: true
       }
     });
 
